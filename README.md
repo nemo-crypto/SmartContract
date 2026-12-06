@@ -13,6 +13,12 @@ Solidity / Vyper 在本地 EVM 执行合约与测试；Rust 是纯标准库状�
 
 [四语言 Demo](demos/README.md)
 
+### 沿着测试看托管余额怎么变化
+
+运行 `npm run test:solidity`。从测试里选正常交付和超时退款各一条，记下发起交易的角色、状态迁移和最终收款人。
+
+同一笔托管的两条退出路径应分别对应结算和退款。用业务状态机核对两条路径的前置状态。 [查看相关代码或说明](docs/business-flow.md)
+
 ## 学习定位
 
 面向区块链开发入门的智能合约语言与机制笔记（smart contract learning resources），围绕 Solidity / EVM、Rust、Move 与 Vyper 建立阅读路径。这里同时提供概念、语法和可执行订单流程，不提供经过审计的生产合约。
