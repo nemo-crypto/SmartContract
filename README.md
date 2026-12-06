@@ -6,6 +6,10 @@ Solidity、Rust、Move 与 Vyper 中文学习笔记及可执行业务 Demo。四
 
 Solidity / Vyper 在本地 EVM 执行合约与测试；Rust 是纯标准库状态机；Move 是 Aptos Move 模拟额度资源账本。默认不连接公网、不部署合约，也不读取真实钱包。
 
+## 第一次动手
+
+先用 Solidity 完成交付订单的一条路径，再对照其他语言。运行下文的依赖安装步骤和 `npm run test:solidity`，按测试阅读付款、交付、结算三次状态变化。接着找超时退款用例，分别记下谁可以调用、什么时候能调用、资金退给谁。所有入门操作可在本地测试环境完成。[四语言 Demo](demos/README.md)
+
 ## 学习定位
 
 面向区块链开发入门的智能合约语言与机制笔记（smart contract learning resources），围绕 Solidity / EVM、Rust、Move 与 Vyper 建立阅读路径。这里同时提供概念、语法和可执行订单流程，不提供经过审计的生产合约。
