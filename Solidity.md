@@ -2,6 +2,8 @@
 
 ## Solidity
 
+当前仓库使用 Node.js 24 和 Hardhat 内存网络。运行 `npm ci --ignore-scripts`、`npm run test:solidity` 即可，无需全局安装工具。下文的 Truffle / Ganache 流程仅作为历史资料。
+
 ### 1. 开发环境搭建
 1. **安装必要工具**：
    - Node.js

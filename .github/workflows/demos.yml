@@ -4,34 +4,50 @@ permissions:
   contents: read
 jobs:
   evm:
+    timeout-minutes: 15
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: npm
-      - uses: actions/setup-python@v7.1.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      - run: npm ci
+      - run: npm ci --ignore-scripts
+      - run: npm run format:check
       - run: python -m pip install -r demos/vyper/requirements-lock.txt
-      - run: npm run test:solidity
-      - run: npm run test:vyper
+      - run: npm run test:evm
+      - run: npm audit --audit-level=high
   rust:
+    timeout-minutes: 15
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
+      - run: cargo fmt --manifest-path demos/rust/Cargo.toml -- --check
+      - run: cargo clippy --locked --manifest-path demos/rust/Cargo.toml --all-targets -- -D warnings
       - run: cargo test --locked --manifest-path demos/rust/Cargo.toml
       - run: cargo run --locked --manifest-path demos/rust/Cargo.toml
   move:
+    timeout-minutes: 15
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Install Aptos CLI 9.6.0
         run: |
           curl -fsSL --retry 3 https://github.com/aptos-labs/aptos-core/releases/download/aptos-cli-v9.6.0/aptos-cli-9.6.0-Ubuntu-22.04-x86_64.zip -o "$RUNNER_TEMP/aptos.zip"
+          echo "f8494d72e3e537479143e70251363f69e8364ac2a9cd3b92d636c928482f29ba  $RUNNER_TEMP/aptos.zip" | sha256sum --check -
           mkdir -p "$RUNNER_TEMP/aptos-cli"
           unzip "$RUNNER_TEMP/aptos.zip" -d "$RUNNER_TEMP/aptos-cli"
           chmod +x "$RUNNER_TEMP/aptos-cli/aptos"

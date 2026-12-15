@@ -7,7 +7,7 @@
 ```sh
 python3.12 -m venv .venv
 .venv/bin/python -m pip install -r demos/vyper/requirements-lock.txt
-npm ci
+npm ci --ignore-scripts
 VYPER_BIN="$PWD/.venv/bin/vyper" npm run test:vyper
 ```
 

@@ -7,6 +7,9 @@ module demo::delivery_escrow {
     const E_BALANCE: u64 = 4;
     const E_UNKNOWN: u64 = 5;
     const E_EXISTS: u64 = 6;
+    const E_OVERFLOW: u64 = 7;
+    const MAX_U64: u64 = 18446744073709551615;
+    const MAX_DURATION: u64 = 2592000;
 
     struct Balance has store, drop { owner: address, units: u64 }
     struct Order has store, drop {
@@ -26,6 +29,8 @@ module demo::delivery_escrow {
     public entry fun register(admin: &signer, owner: address, units: u64) acquires Market {
         assert!(signer::address_of(admin) == @demo, E_AUTH);
         assert!(owner != @0x0, E_TERMS);
+        // 计入尚在托管中的额度，保证任何结算路径均可用 u64 表示。
+        assert!(units <= MAX_U64 - total_units(), E_OVERFLOW);
         let market = borrow_global_mut<Market>(@demo);
         let i = 0;
         while (i < vector::length(&market.balances)) {
@@ -55,11 +60,12 @@ module demo::delivery_escrow {
     public fun create(buyer: &signer, seller: address, arbiter: address, price: u64, duration: u64): u64 acquires Market {
         let buyer = signer::address_of(buyer);
         assert!(buyer != seller && buyer != arbiter && seller != arbiter, E_TERMS);
-        assert!(price > 0 && duration > 0 && duration <= 2592000, E_TERMS);
+        assert!(price > 0 && duration > 0 && duration <= MAX_DURATION, E_TERMS);
         let market = borrow_global_mut<Market>(@demo);
         account_index(&market.balances, buyer);
         account_index(&market.balances, seller);
         account_index(&market.balances, arbiter);
+        assert!(duration <= MAX_U64 - market.clock, E_OVERFLOW);
         let id = vector::length(&market.orders);
         vector::push_back(&mut market.orders, Order { buyer, seller, arbiter, price, deadline: market.clock + duration, state: 0 });
         vector::push_back(&mut market.journal, Change { order_id: id, actor: buyer, state: 0 });
@@ -199,5 +205,43 @@ module demo::delivery_escrow {
     #[expected_failure(abort_code=E_AUTH)]
     fun unauthorized_arbitration(admin: signer, buyer: signer, seller: signer) acquires Market {
         setup(&admin); let id = create(&buyer, @0xC, @0xD, 100, 60); fund(&buyer, id); deliver(&seller, id); dispute(&buyer, id); resolve(&buyer, id, true);
+    }
+
+    #[test(admin=@demo, buyer=@0xB)]
+    #[expected_failure(abort_code=E_OVERFLOW)]
+    fun registration_counts_escrow(admin: signer, buyer: signer) acquires Market {
+        setup(&admin);
+        let id = create(&buyer, @0xC, @0xD, 100, 60);
+        fund(&buyer, id);
+        register(&admin, @0xE, MAX_U64 - 999);
+    }
+
+    #[test(admin=@demo, buyer=@0xB)]
+    #[expected_failure(abort_code=E_OVERFLOW)]
+    fun deadline_out_of_range(admin: signer, buyer: signer) acquires Market {
+        setup(&admin);
+        advance_clock(&admin, MAX_U64);
+        create(&buyer, @0xC, @0xD, 100, 1);
+    }
+
+    #[test(admin=@demo, buyer=@0xB)]
+    #[expected_failure(abort_code=E_STATE)]
+    fun funding_at_deadline(admin: signer, buyer: signer) acquires Market {
+        setup(&admin);
+        let id = create(&buyer, @0xC, @0xD, 100, 60);
+        advance_clock(&admin, 60);
+        fund(&buyer, id);
+    }
+
+    #[test(admin=@demo, buyer=@0xB, seller=@0xC)]
+    fun maximum_total_settles(admin: signer, buyer: signer, seller: signer) acquires Market {
+        setup(&admin);
+        register(&admin, @0xE, MAX_U64 - 1000);
+        let id = create(&buyer, @0xC, @0xD, 1000, 60);
+        fund(&buyer, id);
+        assert!(total_units() == MAX_U64, 106);
+        deliver(&seller, id);
+        confirm(&buyer, id);
+        assert!(total_units() == MAX_U64 && balance(@0xC) == 1000, 107);
     }
 }

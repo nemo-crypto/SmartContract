@@ -4,15 +4,38 @@
   "private": true,
   "type": "module",
   "description": "Solidity, Vyper, Rust and Move business workflow demos for smart contract learning",
-  "keywords": ["smart-contracts", "solidity", "vyper", "rust", "move", "escrow", "tutorial"],
+  "keywords": [
+    "smart-contracts",
+    "solidity",
+    "vyper",
+    "rust",
+    "move",
+    "escrow",
+    "tutorial"
+  ],
   "scripts": {
     "test": "npm run test:solidity",
     "test:solidity": "node --test demos/evm-tests/solidity.test.mjs",
     "test:vyper": "node --test demos/evm-tests/vyper.test.mjs",
-    "test:rust": "cargo test --manifest-path demos/rust/Cargo.toml",
-    "demo:rust": "cargo run --manifest-path demos/rust/Cargo.toml",
-    "test:move": "aptos move test --package-dir demos/move"
+    "test:rust": "cargo test --locked --offline --manifest-path demos/rust/Cargo.toml",
+    "demo:rust": "cargo run --locked --offline --manifest-path demos/rust/Cargo.toml",
+    "test:move": "aptos move test --package-dir demos/move",
+    "test:evm": "node --test demos/evm-tests/*.test.mjs",
+    "test:all": "npm run test:evm && npm run test:rust && npm run test:move",
+    "format:check": "prettier --check \"demos/evm-tests/*.mjs\" hardhat.config.js package.json"
   },
-  "devDependencies": {"ethers": "6.16.0", "ganache": "7.9.2", "solc": "0.8.30"},
-  "engines": {"node": ">=22"}
+  "devDependencies": {
+    "ethers": "6.17.0",
+    "hardhat": "3.25.0",
+    "prettier": "3.10.3",
+    "solc": "0.8.39"
+  },
+  "engines": {
+    "node": "^22.13.0 || >=24"
+  },
+  "overrides": {
+    "tmp": "0.2.7",
+    "ws": "8.23.2",
+    "zod": "4.6.7"
+  }
 }

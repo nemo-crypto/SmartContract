@@ -8,3 +8,9 @@ build/
 .aptos/
 .env
 .env.local
+.env.*
+!.env.example
+*.pem
+*.key
+coverage/
+.cache/

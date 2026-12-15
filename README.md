@@ -2,16 +2,16 @@
 
 Solidity、Rust、Move 与 Vyper 中文学习笔记及可执行业务 Demo。四种实现围绕交付订单托管展开：付款、交付、结算、超时退款与争议仲裁。
 
-**代码入口：[四语言业务 Demo](demos/README.md)** · [26 项测试验证记录](docs/validation.md) · [业务状态机与资产流](docs/business-flow.md) · [学习路线](docs/learning-path.md)。
+**代码入口：[四语言业务 Demo](demos/README.md)** · [测试验证记录](docs/validation.md) · [业务状态机与资产流](docs/business-flow.md) · [学习路线](docs/learning-path.md)。
 
 Solidity / Vyper 在本地 EVM 执行合约与测试；Rust 是纯标准库状态机；Move 是 Aptos Move 模拟额度资源账本。默认不连接公网、不部署合约，也不读取真实钱包。
 
 ## 第一次动手
 
-1. 在仓库根目录运行 `npm ci` 和 `npm run test:solidity`。顺着测试找出付款后由谁确认交付、结算后由谁提取款项。
+1. 在仓库根目录运行 `npm ci --ignore-scripts` 和 `npm run test:solidity`。顺着测试找出付款后由谁确认交付、结算后由谁提取款项。
 2. 再阅读超时退款的测试，写下触发条件和最终资金归属。待 Solidity 路径读懂后，再任选一种实现对照相同的状态变化。
 
-[四语言 Demo](demos/README.md)
+[开发与提交规范](CONTRIBUTING.md) · [安全检查与适用范围](SECURITY.md)
 
 ### 沿着测试看托管余额怎么变化
 
@@ -37,7 +37,7 @@ Solidity / Vyper 在本地 EVM 执行合约与测试；Rust 是纯标准库状�
 
 ## 示例使用边界
 
-demos/ 中的新示例提供版本约束、状态机实现和测试。下方历史 SimpleToken 仅用于理解语法：mint 没有访问控制，不能直接视为可发布的代币实现。语言笔记中的旧工具和语法说明仍需结合所用版本核实。
+运行示例时请以 [demos/](demos/README.md) 中的版本约束、源码和测试为准。语言笔记中的旧工具和语法说明仍需结合所用版本核实。
 
 新增业务应同步维护权限、资金守恒、错误行为和测试。具体运行命令及验证记录见 demos/README.md；本地虚拟机通过不等于生产审计通过。
 
@@ -99,27 +99,20 @@ demos/ 中的新示例提供版本约束、状态机实现和测试。下方历�
 - **Gas优化**：减少不必要的计算和存储
 - **代码审计**：部署前进行专业审计
 
-### 5. 智能合约示例
+### 5. 一笔订单如何结算
+
+以下片段摘自 [DeliveryEscrow.sol](demos/solidity/contracts/DeliveryEscrow.sol)。只有买方可以确认已交付的订单。确认时给卖方记账，卖方随后调用 `withdraw()` 收款。
+
 ```solidity
-// 一个简单的代币合约示例
-contract SimpleToken {
-    mapping(address => uint256) public balances;
-    string public name = "Simple Token";
-    string public symbol = "ST";
-    
-    // 铸造新代币
-    function mint(address to, uint256 amount) public {
-        balances[to] += amount;
-    }
-    
-    // 转账
-    function transfer(address to, uint256 amount) public {
-        require(balances[msg.sender] >= amount, "Insufficient balance");
-        balances[msg.sender] -= amount;
-        balances[to] += amount;
-    }
+function confirm() external {
+    require(msg.sender == buyer && status == DELIVERED, "invalid caller/state");
+    credits[seller] += price;
+    transition(COMPLETED);
 }
 ```
+
+对照 [共享测试](demos/evm-tests/workflow.mjs) 检查两笔交易。确认后卖方有待提现余额，合约仍持有款项。提现成功后，两处余额同时归零。
+
 ### 6. 开发工具
 - **Remix**：在线IDE
 - **Truffle**：开发框架
@@ -133,7 +126,7 @@ contract SimpleToken {
 4. 部署到测试网
 5. 安全审计
 6. 部署到主网
-### 9. 局限性
+### 8. 局限性
 - **升级取舍**：不可升级合约修复困难；代理升级则增加管理员权限、存储布局与治理风险
 - **Gas成本**：执行需要支付费用
 - **性能限制**：受限于区块链性能

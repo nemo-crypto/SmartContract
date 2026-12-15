@@ -1,33 +1,39 @@
 # 本地验证记录
 
-验证日期：2026-11-09，macOS arm64。所有业务测试使用临时本地环境，没有连接公网 RPC、交易所或真实钱包。
+2026-12-15，macOS arm64，Node.js 24.14.1。共 42 项测试通过。测试使用临时本地账户或模拟额度，未使用真实钱包和公网 RPC。
 
-| 示例 | 工具版本 | 验证 | 结果 |
+| 示例 | 工具 | 结果 | 关键断言 |
 |---|---|---|---|
-| Solidity | solc 0.8.30、Node.js 24、Ganache 7.9.2、Ethers 6.16.0 | 编译后部署至内存 EVM，运行完整业务断言 | 6 / 6 通过 |
-| Vyper | Vyper 0.4.3、Python 3.12.16，同一 EVM 环境 | 编译后运行与 Solidity 相同的业务测试 | 6 / 6 通过 |
-| Move | Aptos CLI 9.6.0，标准库固定同名版本标签 | 本地 Move VM 单元测试 | 9 / 9 通过 |
-| Rust | Rust / Cargo 1.99.1，纯标准库 | cargo test --offline 与 CLI 演示 | 5 / 5 通过；最终 buyer=900、seller=100、total=1000 |
+| Solidity | solc 0.8.39、Hardhat 3.25.0、ethers 6.17.0 | 11 / 11 | Shanghai 内存网络，状态与提现事件、争议及截止时刻 |
+| Vyper | Vyper 0.4.3、Python 3.12.16 | 11 / 11 | 编译为 Shanghai 字节码，运行同一套共享断言 |
+| Rust | Rust 1.100.1、Cargo、Clippy | 7 / 7 | 多订单守恒、拒绝操作原子性、整数上界、期限边界 |
+| Move | Aptos CLI 9.6.0、同版本标签的标准库 | 13 / 13 | 权限、时钟、托管与余额合计上界、截止时间溢出 |
 
-合计 26 项测试。覆盖完整交付结算、未付款取消、超时退款、两种仲裁结果，以及越权、错误金额、余额不足、重复结算或提现等场景。不同语言的失败语义通过各自测试断言；不把“交易已广播”误当作“交易执行成功”，EVM 负向测试等待最终交易收据。
+EVM 测试分别指定到期前一秒及到期当秒的区块时间。负向断言只接受 ethers 的 CALL_EXCEPTION，交易已广播时等待回执。Rust CLI 示例最终输出 `buyer=900 seller=100 total=1000`。
 
-## 可复现命令
+## 复现
 
-在仓库根目录，准备各语言 README 指定的工具后执行：
+从根目录执行。先安装 Node.js 24、Python 3.12、Rust（含 rustfmt、Clippy）与 Aptos CLI 9.6.0。
 
 ```sh
-npm ci
-npm run test:solidity
-VYPER_BIN="$PWD/.venv/bin/vyper" npm run test:vyper
-cargo test --locked --offline --manifest-path demos/rust/Cargo.toml
-cargo run --locked --offline --manifest-path demos/rust/Cargo.toml
-aptos move test --package-dir demos/move
+npm ci --ignore-scripts
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r demos/vyper/requirements-lock.txt
+npm run format:check
+npm audit --audit-level=high
+cargo fmt --manifest-path demos/rust/Cargo.toml -- --check
+cargo clippy --locked --offline --manifest-path demos/rust/Cargo.toml --all-targets -- -D warnings
+npm run test:all
+npm run demo:rust
 ```
 
-本次 Move 使用已下载的固定版本标准库，并添加 --skip-fetch-latest-git-deps，避免重复获取相同依赖。Node 依赖由 package-lock.json 固定；Vyper 环境由 requirements-lock.txt 固定。Ganache 内部的 macOS fsevents 标为可选依赖，已通过 npm ci --dry-run --ignore-scripts --os=linux --cpu=x64 检查跨平台安装计划。
+首次下载依赖需要网络。已缓存固定版本标准库时，可单独执行 `npm run test:move -- --skip-fetch-latest-git-deps`。本地 Move 验证使用该缓存，标准库提交为 `07490157d3250932a385010878a3c5ae7c1338bb`。
 
-[GitHub Actions](../.github/workflows/demos.yml) 配置了 EVM、Rust、Move 三个独立任务。本表记录的是本地执行结果，不代替远端 CI 状态、真实链部署验证或安全审计。
+## 工具链检查
 
-## 验证范围
+- 以提交 `addb16e` 为基线，npm 报告 40 项依赖告警。迁移到 Hardhat、更新编译器和 ethers 并固定间接依赖后，同日重新安装并执行 npm audit，报告 0 项。公告库会变动，复测以当前输出为准。
+- `package.json` 的 overrides 固定 tmp、ws、zod。Hardhat 依赖的 zod 跨主版本覆盖，仅验证了本项目使用的内存网络与测试流程。上游兼容版本发布后应逐项复核并移除覆盖。
+- Linux x64 glibc 的 npm 安装计划已用 dry-run 检查。[GitHub Actions](../.github/workflows/demos.yml) 分 EVM、Rust、Move 验证，实际状态以对应提交的运行记录为准。
 
-Rust 和 Move 使用模拟额度；Move 的教学时钟由管理员推进。EVM 测试在 Shanghai 虚拟机运行，不评估真实网络 Gas 成本、交易排序、升级治理或恶意仲裁者风险。交付后确认与争议仲裁没有超时兜底，限制与后续练习见 [业务流程](business-flow.md)。
+业务假设、未覆盖风险及反馈方式见[安全说明](../SECURITY.md)。

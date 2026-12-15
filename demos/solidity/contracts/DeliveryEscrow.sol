@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity 0.8.30;
+pragma solidity 0.8.39;
 
 /// @notice 单笔交付订单教学合约。真实业务还需审计与争议治理设计。
 contract DeliveryEscrow {
@@ -8,7 +8,13 @@ contract DeliveryEscrow {
     address public immutable arbiter;
     uint256 public immutable price;
     uint256 public immutable deadline;
-    // 0 Created, 1 Funded, 2 Delivered, 3 Completed, 4 Cancelled, 5 Disputed
+    uint256 private constant CREATED = 0;
+    uint256 private constant FUNDED = 1;
+    uint256 private constant DELIVERED = 2;
+    uint256 private constant COMPLETED = 3;
+    uint256 private constant CANCELLED = 4;
+    uint256 private constant DISPUTED = 5;
+
     uint256 public status;
     mapping(address => uint256) public credits;
     bool private withdrawing;
@@ -25,37 +31,44 @@ contract DeliveryEscrow {
         price = price_;
         deadline = block.timestamp + duration;
     }
+
     function fund() external payable {
         require(msg.sender == buyer, "buyer only");
-        require(status == 0 && block.timestamp < deadline, "invalid state/time");
+        require(status == CREATED && block.timestamp < deadline, "invalid state/time");
         require(msg.value == price, "exact payment required");
-        transition(1);
+        transition(FUNDED);
     }
+
     function deliver() external {
         require(msg.sender == seller, "seller only");
-        require(status == 1 && block.timestamp < deadline, "invalid state/time");
-        transition(2);
+        require(status == FUNDED && block.timestamp < deadline, "invalid state/time");
+        transition(DELIVERED);
     }
+
     function confirm() external {
-        require(msg.sender == buyer && status == 2, "invalid caller/state");
+        require(msg.sender == buyer && status == DELIVERED, "invalid caller/state");
         credits[seller] += price;
-        transition(3);
+        transition(COMPLETED);
     }
+
     function cancel() external {
         require(msg.sender == buyer, "buyer only");
-        require(status == 0 || (status == 1 && block.timestamp >= deadline), "cannot cancel");
-        if (status == 1) credits[buyer] += price;
-        transition(4);
+        require(status == CREATED || (status == FUNDED && block.timestamp >= deadline), "cannot cancel");
+        if (status == FUNDED) credits[buyer] += price;
+        transition(CANCELLED);
     }
+
     function dispute() external {
-        require((msg.sender == buyer || msg.sender == seller) && status == 2, "invalid caller/state");
-        transition(5);
+        require((msg.sender == buyer || msg.sender == seller) && status == DELIVERED, "invalid caller/state");
+        transition(DISPUTED);
     }
+
     function resolve(bool releaseToSeller) external {
-        require(msg.sender == arbiter && status == 5, "invalid caller/state");
+        require(msg.sender == arbiter && status == DISPUTED, "invalid caller/state");
         credits[releaseToSeller ? seller : buyer] += price;
-        transition(releaseToSeller ? 3 : 4);
+        transition(releaseToSeller ? COMPLETED : CANCELLED);
     }
+
     // 先记账、后主动提现；失败回滚，不在确认/仲裁流程中调用收款方。
     function withdraw() external {
         require(!withdrawing, "reentrant");
@@ -68,6 +81,7 @@ contract DeliveryEscrow {
         withdrawing = false;
         emit Withdrawn(msg.sender, amount);
     }
+
     function transition(uint256 next) private {
         status = next;
         emit Transition(next, msg.sender);
