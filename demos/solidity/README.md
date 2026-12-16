@@ -1,5 +1,7 @@
 # Solidity / EVM 订单托管 Demo
 
+更多本地合约与分步输出见 [Solidity 场景实验室](../labs/README.md)。
+
 [DeliveryEscrow.sol](contracts/DeliveryEscrow.sol) 使用 Solidity 0.8.39，三种角色分别为买方、卖方、仲裁者。构造器创建订单，买方 fund 精确支付 ETH；卖方 deliver，买方 confirm 后卖方 withdraw。超时未交付由买方 cancel + withdraw；已交付争议由任意交易方 dispute，仲裁者 resolve 决定放款或退款。
 
 在仓库根目录运行：

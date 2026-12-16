@@ -15,14 +15,16 @@
   ],
   "scripts": {
     "test": "npm run test:solidity",
-    "test:solidity": "node --test demos/evm-tests/solidity.test.mjs",
+    "test:solidity": "node --test demos/evm-tests/solidity.test.mjs demos/evm-tests/labs.test.mjs",
     "test:vyper": "node --test demos/evm-tests/vyper.test.mjs",
     "test:rust": "cargo test --locked --offline --manifest-path demos/rust/Cargo.toml",
     "demo:rust": "cargo run --locked --offline --manifest-path demos/rust/Cargo.toml",
     "test:move": "aptos move test --package-dir demos/move",
     "test:evm": "node --test demos/evm-tests/*.test.mjs",
     "test:all": "npm run test:evm && npm run test:rust && npm run test:move",
-    "format:check": "prettier --check \"demos/evm-tests/*.mjs\" hardhat.config.js package.json"
+    "format:check": "prettier --check \"demos/evm-tests/*.mjs\" hardhat.config.js package.json \"demos/labs/*.mjs\"",
+    "demo": "node demos/labs/cli.mjs",
+    "test:labs": "node --test demos/evm-tests/labs.test.mjs"
   },
   "devDependencies": {
     "ethers": "6.17.0",

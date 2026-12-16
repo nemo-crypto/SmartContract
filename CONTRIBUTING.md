@@ -1,5 +1,7 @@
 # 贡献指南
 
+扩展 Solidity 实验室前阅读 [开发实战](docs/lab-development.md)。新增场景时同步更新菜单、测试与预期输出。
+
 ## 开发流程
 
 1. 在仓库根目录使用 Node.js 24，执行 `npm ci --ignore-scripts`。先用 `npm test` 跑 Solidity，其他工具见[四语言示例](demos/README.md)。
@@ -20,6 +22,6 @@ npm run test:all
 git diff --check
 ```
 
-用 `npm run test:evm` 可单独运行两个 EVM 示例。格式修正使用 `npx --no-install prettier --write "demos/evm-tests/*.mjs" hardhat.config.js package.json` 和 `cargo fmt --manifest-path demos/rust/Cargo.toml`。
+用 `npm run test:evm` 可单独运行两个 EVM 示例。格式修正使用 `npx --no-install prettier --write "demos/evm-tests/*.mjs" "demos/labs/*.mjs" hardhat.config.js package.json` 和 `cargo fmt --manifest-path demos/rust/Cargo.toml`。
 
 提交说明请列出行为变化、测试命令及未验证项。变更接口、状态编号、金额精度或信任假设时，请说明对已有示例的影响。

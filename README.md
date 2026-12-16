@@ -1,23 +1,40 @@
-# Smart Contract Learning · Solidity / Rust / Move / Vyper 业务 Demo 与中文教程
+# SmartContract · 智能合约中文教程与本地实验
 
-Solidity、Rust、Move 与 Vyper 中文学习笔记及可执行业务 Demo。四种实现围绕交付订单托管展开：付款、交付、结算、超时退款与争议仲裁。
+从一笔交付托管学习 Solidity、Vyper、Rust 和 Move 的不同实现，再用 **9 类 Solidity 业务、11 条可执行流程**练习状态机、权限、精度和资金记账。
 
-**代码入口：[四语言业务 Demo](demos/README.md)** · [测试验证记录](docs/validation.md) · [业务状态机与资产流](docs/business-flow.md) · [学习路线](docs/learning-path.md)。
+[场景实验室](demos/labs/README.md) · [开发实战](docs/lab-development.md) · [四语言托管](demos/README.md) · [业务流程](docs/business-flow.md) · [学习路线](docs/learning-path.md) · [测试记录](docs/validation.md)
 
-Solidity / Vyper 在本地 EVM 执行合约与测试；Rust 是纯标准库状态机；Move 是 Aptos Move 模拟额度资源账本。默认不连接公网、不部署合约，也不读取真实钱包。
+## 第一次运行
 
-## 第一次动手
+使用 Node.js 24，在仓库根目录执行。安装后实验使用本地内存链，无需连接钱包或配置公网 RPC。
 
-1. 在仓库根目录运行 `npm ci --ignore-scripts` 和 `npm run test:solidity`。顺着测试找出付款后由谁确认交付、结算后由谁提取款项。
-2. 再阅读超时退款的测试，写下触发条件和最终资金归属。待 Solidity 路径读懂后，再任选一种实现对照相同的状态变化。
+```sh
+npm ci --ignore-scripts
+npm run demo                  # 列出场景
+npm run demo -- split         # 观察 1 + 9 wei 如何按七三分账
+npm run demo -- all           # 运行 11 条业务流程
+npm test                      # 原 Solidity 托管测试 + 场景实验室
+```
 
-[开发与提交规范](CONTRIBUTING.md) · [安全检查与适用范围](SECURITY.md)
+第一次建议观察两类事件。Credited 表示产生了可领取的款项，Withdrawn 表示合约已完成付款。完整的角色、输入与预期结果见[实验室手册](demos/labs/README.md)。
 
-### 沿着测试看托管余额怎么变化
+| 学习目标 | 可执行命令 | 源码 |
+|---|---|---|
+| 众筹达标与未达标退款 | `npm run demo -- goal`、`npm run demo -- refund` | [Campaign](demos/labs/contracts/Campaign.sol) |
+| 竞拍与超价退款 | `npm run demo -- auction` | [Auction](demos/labs/contracts/Auction.sol) |
+| 创作者分账和尾差 | `npm run demo -- split` | [Splitter](demos/labs/contracts/Splitter.sol) |
+| 线性解锁与分次领取 | `npm run demo -- vesting` | [Vesting](demos/labs/contracts/Vesting.sol) |
+| 会员续费和过期 | `npm run demo -- member` | [Membership](demos/labs/contracts/Membership.sol) |
+| 名单投票与平票 | `npm run demo -- vote`、`npm run demo -- tie` | [Ballot](demos/labs/contracts/Ballot.sol) |
+| 证书签发与撤销 | `npm run demo -- cert` | [Certificate](demos/labs/contracts/Certificate.sol) |
+| 活动预约与核销 | `npm run demo -- ticket` | [Tickets](demos/labs/contracts/Tickets.sol) |
+| AMM 自定义整数报价 | `npm run demo -- quote 10000 20000 1000 30` | [AmmQuote](demos/labs/contracts/AmmQuote.sol) |
 
-运行 `npm run test:solidity`。从测试里选正常交付和超时退款各一条，记下发起交易的角色、状态迁移和最终收款人。
+## 按目标选择下一步
 
-同一笔托管的两条退出路径应分别对应结算和退款。用业务状态机核对两条路径的前置状态。 [查看相关代码或说明](docs/business-flow.md)
+- **学习多语言**。跟着[交付托管](demos/README.md)比较付款、交付、确认、超时退款和争议仲裁。Solidity 与 Vyper 共用 EVM 测试，Rust 使用标准库状态机，Move 使用 Aptos 模拟额度账本。
+- **学习开发**。在[开发实战](docs/lab-development.md)中用 ethers 切换角色，检查回执，编写负向断言，再尝试分期拨款练习。
+- **贡献代码**。阅读[开发与提交规范](CONTRIBUTING.md)和[安全边界](SECURITY.md)。本仓示例只用于本地学习，未作生产审计，请勿使用真实资产。
 
 ## 学习定位
 

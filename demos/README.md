@@ -1,5 +1,7 @@
 # 四语言交付订单 Demo
 
+另有 [9 类 Solidity 业务实验](labs/README.md) 和 [ethers 开发教程](../docs/lab-development.md)。以下四语言对照仅针对交付托管。
+
 | 语言 | 实现 | 资产/运行环境 | 入口 |
 |---|---|---|---|
 | Solidity 0.8.39 | ETH 托管、主动提现、争议仲裁 | Hardhat 内存 EVM，Shanghai | [Solidity Demo](solidity/README.md) |

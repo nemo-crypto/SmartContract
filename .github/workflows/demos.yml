@@ -21,6 +21,14 @@ jobs:
       - run: npm run format:check
       - run: python -m pip install -r demos/vyper/requirements-lock.txt
       - run: npm run test:evm
+      - name: Check demo CLI and custom quote
+        run: |
+          npm run demo -- all
+          npm run demo -- quote 10000 20000 1000 30 | grep -F 'amountOut = 1813 '
+          if npm run demo -- quote 0 20000 1000 30; then
+            echo "Expected zero reserve to be rejected"
+            exit 1
+          fi
       - run: npm audit --audit-level=high
   rust:
     timeout-minutes: 15
