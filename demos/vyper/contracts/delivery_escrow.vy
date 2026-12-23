@@ -17,11 +17,11 @@ event Withdrawn:
     recipient: address
     amount: uint256
 
-buyer: public(address)
-seller: public(address)
-arbiter: public(address)
-price: public(uint256)
-deadline: public(uint256)
+buyer: public(immutable(address))
+seller: public(immutable(address))
+arbiter: public(immutable(address))
+price: public(immutable(uint256))
+deadline: public(immutable(uint256))
 status: public(uint256)
 credits: public(HashMap[address, uint256])
 
@@ -30,11 +30,11 @@ def __init__(seller_: address, arbiter_: address, price_: uint256, duration: uin
     assert seller_ != empty(address) and arbiter_ != empty(address), "zero address"
     assert msg.sender != seller_ and msg.sender != arbiter_ and seller_ != arbiter_, "distinct roles"
     assert price_ > 0 and duration > 0 and duration <= MAX_DURATION, "invalid terms"
-    self.buyer = msg.sender
-    self.seller = seller_
-    self.arbiter = arbiter_
-    self.price = price_
-    self.deadline = block.timestamp + duration
+    buyer = msg.sender
+    seller = seller_
+    arbiter = arbiter_
+    price = price_
+    deadline = block.timestamp + duration
 
 @internal
 def transition(next_status: uint256):
@@ -44,44 +44,44 @@ def transition(next_status: uint256):
 @external
 @payable
 def fund():
-    assert msg.sender == self.buyer, "buyer only"
-    assert self.status == CREATED and block.timestamp < self.deadline, "invalid state/time"
-    assert msg.value == self.price, "exact payment required"
+    assert msg.sender == buyer, "buyer only"
+    assert self.status == CREATED and block.timestamp < deadline, "invalid state/time"
+    assert msg.value == price, "exact payment required"
     self.transition(FUNDED)
 
 @external
 def deliver():
-    assert msg.sender == self.seller, "seller only"
-    assert self.status == FUNDED and block.timestamp < self.deadline, "invalid state/time"
+    assert msg.sender == seller, "seller only"
+    assert self.status == FUNDED and block.timestamp < deadline, "invalid state/time"
     self.transition(DELIVERED)
 
 @external
 def confirm():
-    assert msg.sender == self.buyer and self.status == DELIVERED, "invalid caller/state"
-    self.credits[self.seller] += self.price
+    assert msg.sender == buyer and self.status == DELIVERED, "invalid caller/state"
+    self.credits[seller] += price
     self.transition(COMPLETED)
 
 @external
 def cancel():
-    assert msg.sender == self.buyer, "buyer only"
-    assert self.status == CREATED or (self.status == FUNDED and block.timestamp >= self.deadline), "cannot cancel"
+    assert msg.sender == buyer, "buyer only"
+    assert self.status == CREATED or (self.status == FUNDED and block.timestamp >= deadline), "cannot cancel"
     if self.status == FUNDED:
-        self.credits[self.buyer] += self.price
+        self.credits[buyer] += price
     self.transition(CANCELLED)
 
 @external
 def dispute():
-    assert (msg.sender == self.buyer or msg.sender == self.seller) and self.status == DELIVERED, "invalid caller/state"
+    assert (msg.sender == buyer or msg.sender == seller) and self.status == DELIVERED, "invalid caller/state"
     self.transition(DISPUTED)
 
 @external
 def resolve(releaseToSeller: bool):
-    assert msg.sender == self.arbiter and self.status == DISPUTED, "invalid caller/state"
+    assert msg.sender == arbiter and self.status == DISPUTED, "invalid caller/state"
     if releaseToSeller:
-        self.credits[self.seller] += self.price
+        self.credits[seller] += price
         self.transition(COMPLETED)
     else:
-        self.credits[self.buyer] += self.price
+        self.credits[buyer] += price
         self.transition(CANCELLED)
 
 @external

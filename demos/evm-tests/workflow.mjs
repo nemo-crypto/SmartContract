@@ -40,6 +40,21 @@ export function workflowTests(name, artifact) {
     const balance = () => provider.getBalance(escrow.target);
     return { rpc, buyer, seller, arbiter, stranger, escrow, send, balance, factory };
   }
+  test(`${name}: 公开读取订单条款`, async (t) => {
+    const duration = 3600;
+    const { rpc, buyer, seller, arbiter, escrow } = await fixture(t, duration);
+    const receipt = await escrow.deploymentTransaction().wait();
+    const block = await rpc.request({
+      method: 'eth_getBlockByNumber',
+      params: [`0x${receipt.blockNumber.toString(16)}`, false],
+    });
+    assert.equal(await escrow.buyer(), buyer.address);
+    assert.equal(await escrow.seller(), seller.address);
+    assert.equal(await escrow.arbiter(), arbiter.address);
+    assert.equal(await escrow.price(), price);
+    assert.equal(await escrow.deadline(), BigInt(block.timestamp) + BigInt(duration));
+    assert.equal(await escrow.status(), 0n);
+  });
   test(`${name}: 付款 → 交付 → 买方确认 → 卖方提现`, async (t) => {
     const { escrow: e, buyer, seller, send, balance } = await fixture(t);
     const funded = await send(e.fund({ value: price }));
