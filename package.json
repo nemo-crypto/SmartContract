@@ -15,7 +15,9 @@
   ],
   "scripts": {
     "test": "npm run test:solidity",
-    "test:solidity": "node --test demos/evm-tests/solidity.test.mjs",
+    "test:solidity": "node --test demos/evm-tests/solidity.test.mjs demos/evm-tests/defi.test.mjs",
+    "demo:defi": "node demos/evm-tests/defi-demo.mjs",
+    "test:defi": "node --test demos/evm-tests/defi.test.mjs",
     "test:vyper": "node --test demos/evm-tests/vyper.test.mjs",
     "test:rust": "cargo test --locked --offline --manifest-path demos/rust/Cargo.toml",
     "demo:rust": "cargo run --locked --offline --manifest-path demos/rust/Cargo.toml",

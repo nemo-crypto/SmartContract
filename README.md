@@ -4,6 +4,8 @@ Solidity、Rust、Move 与 Vyper 中文学习笔记及可执行业务 Demo。四
 
 **代码入口：[四语言业务 Demo](demos/README.md)** · [测试验证记录](docs/validation.md) · [业务状态机与资产流](docs/business-flow.md) · [学习路线](docs/learning-path.md)。
 
+[DeFi 资金池与闪电贷](demos/solidity/defi/README.md) · 运行 `npm run demo:defi`，跟踪两位存款人如何按份额分配借款费用。
+
 Solidity / Vyper 在本地 EVM 执行合约与测试；Rust 是纯标准库状态机；Move 是 Aptos Move 模拟额度资源账本。默认不连接公网、不部署合约，也不读取真实钱包。
 
 ## 第一次动手

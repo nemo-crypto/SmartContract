@@ -1,5 +1,7 @@
 # 四语言交付订单 Demo
 
+[DeFi 资金池与闪电贷](solidity/defi/README.md) · 运行 `npm run demo:defi`，跟踪两位存款人如何按份额分配借款费用。
+
 | 语言 | 实现 | 资产/运行环境 | 入口 |
 |---|---|---|---|
 | Solidity 0.8.39 | ETH 托管、主动提现、争议仲裁 | Hardhat 内存 EVM，Shanghai | [Solidity Demo](solidity/README.md) |
